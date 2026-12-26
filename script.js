@@ -9,8 +9,6 @@ const $ = (selector) => document.querySelector(selector);
 const page = $(".page"),
   emblem = $(".emblem"),
   heart = $(".emblem img");
-const replay = $(".replay"),
-  motion = $(".motion");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const stars = $("#stardust").getContext("2d");
 const flow = $("#flow").getContext("2d");
@@ -56,7 +54,6 @@ let w,
 let introTime = null,
   last = 0,
   frame = 0,
-  paused = false,
   ready = false;
 
 // The small glow and star textures are drawn once at high resolution.
@@ -99,7 +96,11 @@ function light(ctx, x, y, r, a, sprite = halo) {
 }
 
 function sizeCanvas(ctx, ratio) {
-  const dpr = Math.min(window.devicePixelRatio || 1, ratio, 3400 / Math.max(w, h));
+  const dpr = Math.min(
+    window.devicePixelRatio || 1,
+    ratio,
+    3400 / Math.max(w, h),
+  );
   ctx.canvas.width = Math.ceil(w * dpr);
   ctx.canvas.height = Math.ceil(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -185,7 +186,14 @@ function paintWaves(center, clock, visibility) {
   for (let i = 0; i < constellations.length; i++) {
     const [x, y, size] = constellations[i];
     if (narrow && x > 0.12 && x < 0.88 && y > 0.26 && y < 0.72) continue;
-    light(flow, w * x, h * y, size * 8, 0.58 + 0.27 * Math.sin(clock * 1.58 + i * 4.3), star);
+    light(
+      flow,
+      w * x,
+      h * y,
+      size * 8,
+      0.58 + 0.27 * Math.sin(clock * 1.58 + i * 4.3),
+      star,
+    );
   }
   const reach = w * 0.52,
     steps = narrow ? 48 : 92;
@@ -218,7 +226,8 @@ function paintWaves(center, clock, visibility) {
       }
       function strand(s) {
         flow.beginPath();
-        for (let k = 0; k <= steps; k++) flow.lineTo((reach * k) / steps, y[k] + s * spread[k]);
+        for (let k = 0; k <= steps; k++)
+          flow.lineTo((reach * k) / steps, y[k] + s * spread[k]);
       }
       function stroke(width, alpha) {
         flow.lineWidth = width;
@@ -248,22 +257,34 @@ function paintWaves(center, clock, visibility) {
         const t = (d.x + clock * d.speed * (band ? -0.6 : 0.8) + 1000) % 1;
         const k = Math.floor(t * steps);
         const py =
-          mix(y[k], y[k + 1], t * steps - k) + d.y * bend * 0.6 + Math.sin(clock * 2 + d.phase) * 4;
+          mix(y[k], y[k + 1], t * steps - k) +
+          d.y * bend * 0.6 +
+          Math.sin(clock * 2 + d.phase) * 4;
         const fade =
-          (1 - smooth((t - 0.48) / 0.42)) * (0.55 + 0.45 * Math.sin(clock * 2.65 + d.phase));
+          (1 - smooth((t - 0.48) / 0.42)) *
+          (0.55 + 0.45 * Math.sin(clock * 2.65 + d.phase));
         flow.globalAlpha = fade * strength * 0.98;
         flow.fillStyle = i % 3 ? "#8d5dfc" : "#e2bcff";
         flow.fillRect(t * reach, py, d.size, d.size);
       }
       // Sweep a pinpoint and a tapering highlight along the crest.
-      const t = (clock * (band ? 0.16 : 0.215) + (side > 0 ? 0.22 : 0.6) + band * 0.4) % 1;
+      const t =
+        (clock * (band ? 0.16 : 0.215) + (side > 0 ? 0.22 : 0.6) + band * 0.4) %
+        1;
       const a = strength * Math.sin(t * PI) ** 1.35;
       for (let k = 9; k >= 0; k--) {
         const s = t - k * 0.009;
         if (s < 0) continue;
         const px = s * reach,
           py = center + heightAt(s, side, band, clock);
-        light(flow, px, py, k ? 6 : 17, a * (k ? 0.22 * (1 - k / 10) : 0.95), k ? halo : star);
+        light(
+          flow,
+          px,
+          py,
+          k ? 6 : 17,
+          a * (k ? 0.22 * (1 - k / 10) : 0.95),
+          k ? halo : star,
+        );
       }
     }
     flow.restore();
@@ -319,7 +340,12 @@ function sample(route, f) {
         t *
         (c[i] -
           a[i] +
-          t * (2 * a[i] - 5 * v + 4 * c[i] - d[i] + t * (3 * (v - c[i]) + d[i] - a[i]))),
+          t *
+            (2 * a[i] -
+              5 * v +
+              4 * c[i] -
+              d[i] +
+              t * (3 * (v - c[i]) + d[i] - a[i]))),
   );
 }
 const routes = [left, right].map((route) =>
@@ -328,7 +354,10 @@ const routes = [left, right].map((route) =>
 function point(route, progress) {
   const p = clamp(progress) * 320,
     k = Math.min(Math.floor(p), 319);
-  return [mix(route[k][4], route[k + 1][4], p - k), mix(route[k][5], route[k + 1][5], p - k)];
+  return [
+    mix(route[k][4], route[k + 1][4], p - k),
+    mix(route[k][5], route[k + 1][5], p - k),
+  ];
 }
 
 // Clip the real metallic artwork between the two edges as they unfurl.
@@ -386,22 +415,33 @@ function cometAt(index, time) {
   if (time >= ARRIVE) return point(routes[index], progressAt(time));
   const side = index ? -1 : 1,
     p = clamp(time / ARRIVE);
-  const x = mix(332 - (side * (w / 2 + 20)) / unit, 367, p + 0.12 * Math.sin(PI * p));
+  const x = mix(
+    332 - (side * (w / 2 + 20)) / unit,
+    367,
+    p + 0.12 * Math.sin(PI * p),
+  );
   const y =
     mix(332, 276, p) +
-    (Math.sin(p * PI) * Math.cos(p * PI * 1.45 + (index ? 0.8 : -0.65)) * bend * 0.67) / unit;
+    (Math.sin(p * PI) *
+      Math.cos(p * PI * 1.45 + (index ? 0.8 : -0.65)) *
+      bend *
+      0.67) /
+      unit;
   return [x, y];
 }
 
 function drawComet(index, time) {
   const power =
-    (1 - smooth((time - JOIN) / 0.2)) * (1 - 0.35 * smooth((time - ARRIVE + 0.24) / 0.25));
+    (1 - smooth((time - JOIN) / 0.2)) *
+    (1 - 0.35 * smooth((time - ARRIVE + 0.24) / 0.25));
   if (power <= 0) return;
   const [x, y] = cometAt(index, time);
   const zoom = Math.min(1.58, 0.72 / unit);
   ink.globalCompositeOperation = "lighter";
   const trace = clamp((time - ARRIVE + 0.08) / 0.35);
-  const trail = Array.from({ length: 29 }, (_, i) => cometAt(index, time - i * 0.012));
+  const trail = Array.from({ length: 29 }, (_, i) =>
+    cometAt(index, time - i * 0.012),
+  );
   for (let i = 28; i > 0; i--) {
     const a = 1 - i / 29;
     const [tx, ty] = trail[i];
@@ -497,10 +537,12 @@ function draw() {
   for (const [el, delay] of copy) {
     const amount = smooth((t - JOIN - 0.28 - delay) / 0.68);
     el.style.opacity = amount;
-    el.style.transform = "translateY(" + (1 - amount) * (el.tagName === "HEADER" ? -9 : 18) + "px)";
+    el.style.transform =
+      "translateY(" +
+      (1 - amount) * (el.tagName === "HEADER" ? -9 : 18) +
+      "px)";
   }
 }
-let restoreFocus = false;
 function finish() {
   introTime = null;
   document.body.classList.remove("waiting", "drawing");
@@ -510,9 +552,6 @@ function finish() {
     el.style.opacity = "";
     el.style.transform = "";
   }
-  $("header").inert = false;
-  if (restoreFocus && !replay.hidden) replay.focus({ preventScroll: true });
-  restoreFocus = false;
 }
 function tick(now) {
   frame = 0;
@@ -523,40 +562,21 @@ function tick(now) {
     return;
   }
   last = now;
-  if (!paused) skyTime += dt;
+  skyTime += dt;
   if (introTime !== null) {
     introTime += dt;
     if (introTime >= FINISH) finish();
   }
   draw();
-  if (!paused || introTime !== null) frame = requestAnimationFrame(tick);
+  frame = requestAnimationFrame(tick);
 }
 function sync() {
   cancelAnimationFrame(frame);
   last = 0;
-  motion.hidden = reduce.matches;
-  replay.hidden = reduce.matches || !ready;
   if (reduce.matches) finish();
   if (document.hidden) return;
   draw();
-  if (!reduce.matches && (!paused || introTime !== null)) frame = requestAnimationFrame(tick);
-}
-function playIntro(event) {
-  if (!ready || reduce.matches || introTime !== null) return;
-  restoreFocus = event?.detail === 0;
-  introTime = 0;
-  document.body.classList.add("drawing");
-  document.body.classList.remove("waiting");
-  $("header").inert = true;
-  ink.canvas.hidden = false;
-  sync();
-}
-function toggleWaves() {
-  paused = !paused;
-  document.body.classList.toggle("paused", paused);
-  motion.title = paused ? "Resume waves" : "Pause waves";
-  motion.setAttribute("aria-label", motion.title);
-  sync();
+  if (!reduce.matches) frame = requestAnimationFrame(tick);
 }
 async function setup() {
   if (!stars || !flow || !ink) {
@@ -572,20 +592,23 @@ async function setup() {
   }
   document.addEventListener("visibilitychange", sync);
   reduce.addEventListener?.("change", sync);
-  replay.addEventListener("click", playIntro);
-  motion.addEventListener("click", toggleWaves);
   try {
     if (heart.decode)
-      await Promise.race([heart.decode(), new Promise((resolve) => setTimeout(resolve, 1700))]);
+      await Promise.race([
+        heart.decode(),
+        new Promise((resolve) => setTimeout(resolve, 1700)),
+      ]);
     ready = heart.complete && !!heart.naturalWidth;
   } catch {
     ready = false;
   }
   cacheArtwork();
-  if (ready && !reduce.matches) playIntro();
-  else {
-    finish();
-    sync();
+  document.body.classList.remove("waiting");
+  if (ready && !reduce.matches) {
+    introTime = 0;
+    document.body.classList.add("drawing");
+    ink.canvas.hidden = false;
   }
+  sync();
 }
 setup().catch(finish);
