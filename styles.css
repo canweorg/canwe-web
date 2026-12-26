@@ -7,6 +7,7 @@
 
 :root {
   color-scheme: dark;
+  color-scheme: only dark;
   --background: #0d091a;
   --gutter: clamp(1.375rem, 4.4vw, 5rem);
   --mark-width: clamp(10rem, min(21vw, 30svh), 19rem);
@@ -18,6 +19,10 @@
 
 * {
   box-sizing: border-box;
+}
+body {
+  background-color: var(--background);
+  color: #fff;
 }
 body,
 h1,
@@ -207,11 +212,8 @@ h1 {
   font-weight: 680;
   padding-block-end: 0.1em;
   margin-bottom: -0.1em;
-  color: #fbf9ff;
-  background: linear-gradient(to bottom, #fff 30%, #f9f5ff 55%, #dac5ff 103%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  /* Keep the title in the text layer when browsers recolour backgrounds. */
+  color: #fff;
 }
 
 p {
@@ -221,7 +223,7 @@ p {
   line-height: 1.4;
   letter-spacing: 0.045em;
   word-spacing: 0.13em;
-  color: #d9d0ec;
+  color: #eee9ff;
 }
 p span {
   color: #c396ff;
@@ -232,7 +234,7 @@ footer {
   justify-content: center;
   align-self: end;
   padding: 1rem 1rem max(5.2svh, calc(env(safe-area-inset-bottom) + 1.7rem));
-  color: #d4cbe7;
+  color: #e3dcf6;
   font-size: 1.02rem;
   font-weight: 530;
   letter-spacing: 0.015em;
@@ -332,11 +334,6 @@ footer {
   *::before,
   *::after {
     transition: none !important;
-  }
-}
-@media (forced-colors: active) {
-  h1 {
-    -webkit-text-fill-color: currentColor;
   }
 }
 
